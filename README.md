@@ -41,13 +41,13 @@ Whether it's a star, a professional connection, or a coffee, every gesture helps
 
 ```mermaid
 flowchart LR
- VPC["tf-mod-aws-vpc"] --> DS["tf-mod-aws-directory-service"]
- CWLG["tf-mod-aws-cloudwatch-log-group"] -.->|log_subscription| DS
- SG["tf-mod-aws-security-group"] -.->|reference security_group_id output| DS
- DS --> WM["tf-mod-aws-workmail"]
- DS --> WS["tf-mod-aws-workspaces (conceptual)"]
- DS --> FSX["tf-mod-aws-fsx (Windows, conceptual)"]
- DS --> RDS["tf-mod-aws-rds (SQL Server domain-join, conceptual)"]
+ VPC["terraform-aws-vpc"] --> DS["terraform-aws-directory-service"]
+ CWLG["terraform-aws-cloudwatch-log-group"] -.->|log_subscription| DS
+ SG["terraform-aws-security-group"] -.->|reference security_group_id output| DS
+ DS --> WM["terraform-aws-workmail"]
+ DS --> WS["terraform-aws-workspaces (conceptual)"]
+ DS --> FSX["terraform-aws-fsx (Windows, conceptual)"]
+ DS --> RDS["terraform-aws-rds (SQL Server domain-join, conceptual)"]
 
  style DS fill:#FF9900,color:#fff
 ```
@@ -116,7 +116,7 @@ flowchart TB
 ## 📁 Module Structure
 
 ```
-tf-mod-aws-directory-service/
+terraform-aws-directory-service/
 ├── providers.tf
 ├── variables.tf
 ├── main.tf
@@ -143,7 +143,7 @@ module "directory" {
   }
 
   log_subscription = {
-    log_group_name = module.ad_log_group.name # tf-mod-aws-cloudwatch-log-group
+    log_group_name = module.ad_log_group.name # terraform-aws-cloudwatch-log-group
   }
 
   tags = {
@@ -160,20 +160,20 @@ module "directory" {
 
 | Input | Type | Source module |
 |---|---|---|
-| `vpc_settings.vpc_id` / `connect_settings.vpc_id` | `string` (VPC id) | `tf-mod-aws-vpc` |
-| `vpc_settings.subnet_ids` / `connect_settings.subnet_ids` | `list(string)` (2 subnets, 2 AZs) | `tf-mod-aws-vpc` |
-| `regions[*].vpc_settings.vpc_id` / `subnet_ids` | `string` / `list(string)` | `tf-mod-aws-vpc` (replica Region) |
-| `log_subscription.log_group_name` | `string` | `tf-mod-aws-cloudwatch-log-group` |
+| `vpc_settings.vpc_id` / `connect_settings.vpc_id` | `string` (VPC id) | `terraform-aws-vpc` |
+| `vpc_settings.subnet_ids` / `connect_settings.subnet_ids` | `list(string)` (2 subnets, 2 AZs) | `terraform-aws-vpc` |
+| `regions[*].vpc_settings.vpc_id` / `subnet_ids` | `string` / `list(string)` | `terraform-aws-vpc` (replica Region) |
+| `log_subscription.log_group_name` | `string` | `terraform-aws-cloudwatch-log-group` |
 | `password`, `radius_settings.shared_secret`, `trusts[*].trust_password` | `string` (secret) | Caller / secrets pipeline |
 
 **Emits**
 
 | Output | Description | Consumed by |
 |---|---|---|
-| `id` | Directory identifier (`d-xxxxxxxxxx`) — **no `arn`; see Architecture Notes** | `tf-mod-aws-workmail`, `tf-mod-aws-workspaces`, `tf-mod-aws-fsx`, RDS SQL Server domain-join |
+| `id` | Directory identifier (`d-xxxxxxxxxx`) — **no `arn`; see Architecture Notes** | `terraform-aws-workmail`, `terraform-aws-workspaces`, `terraform-aws-fsx`, RDS SQL Server domain-join |
 | `access_url` | `http://<alias>.awsapps.com` | WorkSpaces/WorkDocs/WorkMail client access |
 | `dns_ip_addresses` | Directory DNS server IPs | VPC DHCP option sets |
-| `security_group_id` | AWS-managed SG id | `tf-mod-aws-security-group` (reference-only) |
+| `security_group_id` | AWS-managed SG id | `terraform-aws-security-group` (reference-only) |
 | `shared_directory_ids` | Map of owner-side `shared_directory_id` | Consumer account's own module call |
 | `trust_states` | Map of `trust_state` per trust | Operational monitoring |
 | `tags_all` | Merged tags | Governance/audit |
@@ -668,7 +668,7 @@ No output is marked `sensitive = true` — none of them re-expose `password`, `s
 - **FORCE-NEW fields:** `type`, `vpc_settings`, `connect_settings`, and `alias` (once set) all replace the directory.
 - **Plain-text state warning:** `password` and `connect_settings.customer_username` are stored in Terraform state in plain text — a documented upstream provider limitation, not a module choice. `sensitive = true` keeps them out of CLI/plan output and logs only.
 - **`tags` ↔ `tags_all` ↔ `default_tags`:** resource tags win on key conflict; `tags_all` on the directory reflects the merged result. Conditional forwarders, log subscription, RADIUS settings, owner-side sharing, and trusts are not taggable.
-- **Cross-account accepter pattern:** `aws_directory_service_shared_directory_accepter` must run on the `aws.consumer` provider (mirrors `tf-mod-aws-vpc-peering`'s requester/accepter split exactly) — `providers.tf` declares `configuration_aliases = [aws, aws.consumer]`.
+- **Cross-account accepter pattern:** `aws_directory_service_shared_directory_accepter` must run on the `aws.consumer` provider (mirrors `terraform-aws-vpc-peering`'s requester/accepter split exactly) — `providers.tf` declares `configuration_aliases = [aws, aws.consumer]`.
 - **Multi-Region replication needs no second provider** — `aws_directory_service_region` runs on the single `aws` provider; `region_name` targets the replica Region natively.
 - **Sensitive-value / `for_each` interaction:** Terraform forbids sensitive values in `for_each`. `radius_settings` (a guarded singleton) stays `sensitive = true` by decoupling its `for_each` key from the value via `nonsensitive(var.radius_settings != null)`. `trusts` and `shared_directories` are genuine multi-entry maps rendered via `for_each = var.X` — they CANNOT be marked sensitive without breaking every entry, so `trust_password` and `notes` will appear in plan/state; documented explicitly in each variable.
 - **Destroy ordering:** active `shared_directory`/`shared_directory_accepter` relationships or trusts can complicate directory deletion; Terraform's own dependency graph destroys this module's children first, but a separate cross-account module call is not tracked automatically.
@@ -689,7 +689,7 @@ No output is marked `sensitive = true` — none of them re-expose `password`, `s
 ## 🚀 Runbook
 
 ```powershell
-cd C:\GitHubCode\newawsmodules\tf-mod-aws-directory-service
+cd C:\GitHubCode\newawsmodules\terraform-aws-directory-service
 terraform init -backend=false
 terraform validate
 terraform fmt -check
@@ -705,7 +705,7 @@ terraform output
 ## 🧪 Testing
 
 - `terraform validate` and `terraform fmt -check` pass with `-backend=false` (no credentials needed).
-- Because this module declares `configuration_aliases = [aws, aws.consumer]`, standalone `terraform validate` against the bare module directory reports `Provider configuration not present` for the accepter resource — this is expected (the same behavior `tf-mod-aws-vpc-peering` exhibits) and is not a defect. Validate the module properly by wrapping it in a root configuration that supplies both provider slots (`providers = { aws = aws, aws.consumer = aws }` for a same-account smoke test), exactly as shown in Quick Start.
+- Because this module declares `configuration_aliases = [aws, aws.consumer]`, standalone `terraform validate` against the bare module directory reports `Provider configuration not present` for the accepter resource — this is expected (the same behavior `terraform-aws-vpc-peering` exhibits) and is not a defect. Validate the module properly by wrapping it in a root configuration that supplies both provider slots (`providers = { aws = aws, aws.consumer = aws }` for a same-account smoke test), exactly as shown in Quick Start.
 - A local root-wrapper harness exercising all four directory types (minimal MicrosoftAD, full-feature MicrosoftAD with every child resource, SimpleAD, ADConnector) against a credential-skipping provider (`skip_credentials_validation`, `skip_requesting_account_id`, `skip_metadata_api_check`) passed both `terraform validate` and `terraform plan` (11 resources planned, 0 errors) during authoring.
 
 ---

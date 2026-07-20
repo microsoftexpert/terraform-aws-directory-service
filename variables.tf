@@ -177,9 +177,9 @@ VPC placement for the directory controllers. REQUIRED when type is
 connect_settings instead). FORCE-NEW.
 
  - vpc_id: ID of the VPC the directory is placed in. Wire from
- tf-mod-aws-vpc (id output).
+ terraform-aws-vpc (id output).
  - subnet_ids: subnet IDs for the directory servers — MUST span exactly 2
- different Availability Zones. Wire from tf-mod-aws-vpc
+ different Availability Zones. Wire from terraform-aws-vpc
  (private subnet ids).
 EOT
  type = object({
@@ -205,7 +205,7 @@ AD Connector placement and target-directory settings. REQUIRED when type is
 "ADConnector"; ignored (must be null) otherwise. FORCE-NEW.
 
  - vpc_id: ID of the VPC the connector is placed in. Wire from
- tf-mod-aws-vpc (id output).
+ terraform-aws-vpc (id output).
  - subnet_ids: subnet IDs for the connector servers — MUST span
  exactly 2 different Availability Zones.
  - customer_username: username in the remote/on-premises directory
@@ -278,11 +278,11 @@ regulated-workload directory (regulated-industry audit trail of AD security log
 events), but left OPT-IN (null, default) rather than a hard default because
 it requires a CloudWatch Log Group the caller must create/own (this module
 does not create one — it is out of scope; wire the name from
-tf-mod-aws-cloudwatch-log-group) AND that log group's resource policy must
+terraform-aws-cloudwatch-log-group) AND that log group's resource policy must
 already grant ds.amazonaws.com logs:CreateLogStream / logs:PutLogEvents.
 
  - log_group_name: name of an EXISTING CloudWatch Log Group to publish AD
- security logs to. Wire from tf-mod-aws-cloudwatch-log-group
+ security logs to. Wire from terraform-aws-cloudwatch-log-group
  (name output). A directory supports only ONE log
  subscription at a time.
 EOT
@@ -375,7 +375,7 @@ Service resolves the target Region natively from region_name.
  Null (default) uses the AWS
  default.
  - vpc_settings.vpc_id: VPC id in the replica Region.
- Wire from a tf-mod-aws-vpc
+ Wire from a terraform-aws-vpc
  instance created against a
  provider pointed at that Region.
  - vpc_settings.subnet_ids: subnet ids in the replica

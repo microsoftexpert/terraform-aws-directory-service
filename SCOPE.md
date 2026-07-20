@@ -1,12 +1,12 @@
-# tf-mod-aws-directory-service — SCOPE
+# terraform-aws-directory-service — SCOPE
 
 Composite module for AWS Directory Service — AWS Managed Microsoft AD, Simple
 AD, and AD Connector, plus the full set of directory sub-resources (conditional
 forwarders, CloudWatch log subscription, RADIUS/MFA, multi-Region replication,
 cross-account directory sharing, and AD trust relationships). This is the
 **identity foundation** for any workload needing a real Active Directory
-domain in AWS — it directly underlies `tf-mod-aws-workmail`, and conceptually
-`tf-mod-aws-workspaces`, `tf-mod-aws-fsx` (Windows file systems), and RDS SQL
+domain in AWS — it directly underlies `terraform-aws-workmail`, and conceptually
+`terraform-aws-workspaces`, `terraform-aws-fsx` (Windows file systems), and RDS SQL
 Server domain-join scenarios.
 
 - **Module type:** Composite
@@ -25,9 +25,9 @@ Server domain-join scenarios.
 
 ## Out-of-scope resources (consumed by reference / caller-supplied)
 
-- **VPC / subnet IDs** — created by `tf-mod-aws-vpc`, consumed here by ID via
+- **VPC / subnet IDs** — created by `terraform-aws-vpc`, consumed here by ID via
   `vpc_settings` / `connect_settings` / `regions[*].vpc_settings`.
-- **CloudWatch Log Group** — created by `tf-mod-aws-cloudwatch-log-group`;
+- **CloudWatch Log Group** — created by `terraform-aws-cloudwatch-log-group`;
   this module only references its `name` for `log_subscription`. The log
   group's resource policy (granting `ds.amazonaws.com` `logs:CreateLogStream`
   / `logs:PutLogEvents`) is also out of scope — the caller must wire it.
@@ -41,16 +41,16 @@ Server domain-join scenarios.
   provider concern, not a resource this module manages.
 - **Security groups for domain-joined resources** — this module surfaces the
   AWS-managed `security_group_id` as an output for reference; callers author
-  their own additional security-group rules via `tf-mod-aws-security-group`.
+  their own additional security-group rules via `terraform-aws-security-group`.
 
 ## Consumes
 
 | Input | Type | Source module |
 |---|---|---|
-| `vpc_settings.vpc_id` / `connect_settings.vpc_id` | `string` (VPC id) | `tf-mod-aws-vpc` |
-| `vpc_settings.subnet_ids` / `connect_settings.subnet_ids` | `list(string)` (subnet ids, 2 AZs) | `tf-mod-aws-vpc` |
-| `regions[*].vpc_settings.vpc_id` / `subnet_ids` | `string` / `list(string)` | `tf-mod-aws-vpc` (in the replica Region) |
-| `log_subscription.log_group_name` | `string` (log group name) | `tf-mod-aws-cloudwatch-log-group` |
+| `vpc_settings.vpc_id` / `connect_settings.vpc_id` | `string` (VPC id) | `terraform-aws-vpc` |
+| `vpc_settings.subnet_ids` / `connect_settings.subnet_ids` | `list(string)` (subnet ids, 2 AZs) | `terraform-aws-vpc` |
+| `regions[*].vpc_settings.vpc_id` / `subnet_ids` | `string` / `list(string)` | `terraform-aws-vpc` (in the replica Region) |
+| `log_subscription.log_group_name` | `string` (log group name) | `terraform-aws-cloudwatch-log-group` |
 | `password`, `radius_settings.shared_secret`, `trusts[*].trust_password` | `string` (secret) | Caller / secrets pipeline — never another Casey's module output |
 
 > **Foundation module** — Directory Service otherwise consumes nothing from
@@ -117,10 +117,10 @@ Server domain-join scenarios.
 
 | Output | Description | Consumed by |
 |---|---|---|
-| `id` | Directory identifier (`d-xxxxxxxxxx`) — **no `arn` is emitted; the resource does not export one** (confirmed against the v6.54.0 schema) | `tf-mod-aws-workmail`, `tf-mod-aws-workspaces`, `tf-mod-aws-fsx` (Windows), RDS SQL Server domain-join `domain` argument |
+| `id` | Directory identifier (`d-xxxxxxxxxx`) — **no `arn` is emitted; the resource does not export one** (confirmed against the v6.54.0 schema) | `terraform-aws-workmail`, `terraform-aws-workspaces`, `terraform-aws-fsx` (Windows), RDS SQL Server domain-join `domain` argument |
 | `access_url` | `http://<alias>.awsapps.com` endpoint (when `alias` set) | WorkSpaces / WorkDocs / WorkMail client access configuration |
 | `dns_ip_addresses` | DNS server IPs for the directory/connector | VPC DHCP option sets; domain-joined resource DNS configuration |
-| `security_group_id` | AWS-managed security group ID for the directory's ENIs | Reference-only for authoring compatible SG rules (`tf-mod-aws-security-group`) |
+| `security_group_id` | AWS-managed security group ID for the directory's ENIs | Reference-only for authoring compatible SG rules (`terraform-aws-security-group`) |
 | `shared_directory_ids` | Map of owner-side `shared_directory_id` per share | The consumer account's own module call, into `accept_shared_directories` |
 | `trust_states` | Map of `trust_state` per trust | Operational monitoring / runbooks confirming `Verified` state |
 | `tags_all` | Merged tags incl. provider `default_tags` | Governance/audit |
@@ -132,7 +132,7 @@ Server domain-join scenarios.
   — the Attribute Reference lists only `id`,
   `access_url`, `dns_ip_addresses`, `security_group_id`, `tags_all` (plus
   `connect_ips` for ADConnector). This module deliberately does NOT compose a
-  synthetic ARN (unlike `tf-mod-aws-vpc-peering`, which composes one from a
+  synthetic ARN (unlike `terraform-aws-vpc-peering`, which composes one from a
   well-established, AWS-documented ARN format) because Directory Service's
   ARN format was not independently confirmed via AWS documentation search
   during authoring, and most `ds:*` IAM actions require `Resource: "*"`
@@ -158,7 +158,7 @@ Server domain-join scenarios.
   `vpc_settings`, `connect_settings`, and each `regions[*].vpc_settings` entry.
 - **`aws_directory_service_shared_directory_accepter` MUST run in the
   CONSUMER account's provider context** — mirrors the
-  `tf-mod-aws-vpc-peering` requester/accepter pattern exactly:
+  `terraform-aws-vpc-peering` requester/accepter pattern exactly:
   `configuration_aliases = [aws, aws.consumer]` in `providers.tf`, with the
   accepter resource pinned `provider = aws.consumer`. A same-account caller
   (no real sharing) passes `providers = { aws = aws, aws.consumer = aws }`.
@@ -213,11 +213,11 @@ Server domain-join scenarios.
   sub-resource (forwarders, log subscription, RADIUS, replication, sharing,
   trusts) so callers get a complete, audit-ready AD deployment from a single
   module call, following the same "keystone + `for_each` children" shape as
-  `tf-mod-aws-rds` and `tf-mod-aws-vpc-peering`.
+  `terraform-aws-rds` and `terraform-aws-vpc-peering`.
 - The CONSUMER side of directory sharing
   (`aws_directory_service_shared_directory_accepter`) is deliberately modeled
   with the exact `configuration_aliases = [aws, aws.consumer]` pattern
-  `tf-mod-aws-vpc-peering` uses for its requester/accepter split, rather than
+  `terraform-aws-vpc-peering` uses for its requester/accepter split, rather than
   inventing a new cross-account convention — consistency across composites
   that need a second account's provider context.
 - No `arn` output is fabricated. Given the explicit authoring instruction not
@@ -227,8 +227,8 @@ Server domain-join scenarios.
   outputs are `id` AND `arn`" non-negotiable, justified because the resource
   itself has no such attribute.
 - Directory Service is explicitly called out in this module suite's catalog as identity-security
-  relevant and as the dependency that unblocks `tf-mod-aws-workmail` (already
+  relevant and as the dependency that unblocks `terraform-aws-workmail` (already
   authored) and, conceptually, WorkSpaces/FSx-Windows/RDS-SQL-Server
   domain-join scenarios — this module is positioned as a Phase 1
-  identity-family sibling to `tf-mod-aws-iam-role` / `tf-mod-aws-kms` even
+  identity-family sibling to `terraform-aws-iam-role` / `terraform-aws-kms` even
   though it is catalogued in the Phase 8 gap-closure tier.

@@ -16,7 +16,7 @@
 ###############################################################################
 
 output "id" {
- description = "The directory identifier (d-xxxxxxxxxx). Consumed by tf-mod-aws-workmail, tf-mod-aws-workspaces, tf-mod-aws-fsx (Windows), and RDS SQL Server domain-join configurations."
+ description = "The directory identifier (d-xxxxxxxxxx). Consumed by terraform-aws-workmail, terraform-aws-workspaces, terraform-aws-fsx (Windows), and RDS SQL Server domain-join configurations."
  value = aws_directory_service_directory.this.id
 }
 
